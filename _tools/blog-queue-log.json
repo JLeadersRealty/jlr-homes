@@ -78,5 +78,13 @@
   "date": "2026-11-26",
   "result": "rejected",
   "reason": "Topic must be one of Acreage, Buying, Investing, Local, Selling"
+ },
+ {
+  "id": "f860ee4c600d",
+  "at": "2026-12-01T17:28:06Z",
+  "slug": "why-choose-j-leaders-realty",
+  "date": "2026-11-26",
+  "result": "published",
+  "reason": ""
  }
 ]
