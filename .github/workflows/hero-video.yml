@@ -8,11 +8,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+# one build at a time so two saves at once never collide
+concurrency:
+  group: build-listing-assets
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Hero clips
@@ -53,6 +57,15 @@ jobs:
             echo "$sum" > "$dir/.photos-built"
           done
       - name: Commit results
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: Build listing assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing new to commit"; exit 0; fi
+          git commit -m "Build listing assets"
+          # if someone else saved while this ran, catch up and try again
+          for n in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((n*5))
+          done
+          exit 1
