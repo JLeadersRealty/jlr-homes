@@ -54,7 +54,7 @@ jobs:
           git config user.name "jlr-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add _website
-          git diff --cached --quiet && echo "no changes" || (git commit -qm "Website update from bundle" && git push)
+          git diff --cached --quiet && echo "no changes" || (git commit -qm "Website update from bundle" && git pull --rebase -q && git push)
       - name: Render homepage listings from listings.json
         run: python3 _tools/render_home.py
       - name: Build site search index
