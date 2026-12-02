@@ -6,6 +6,17 @@ const $ = [
   j = "JLR Listing Website";
 // Acreage/rural: never show an instant number (an $800K Persia acreage came back $422K in testing).
 // Iowa rural addressing = 5-digit house number or a 100th+ numbered road. Skips the RentCast lookup entirely.
+// Junk-phone filter: fake/reserved numbers (555-01xx, area code or exchange starting 0/1,
+// all one digit, 1234567890). Bots get a normal "ok" so they don't retry; nothing goes to FUB.
+function isJunkPhone(v) {
+  let d = String(v || "").replace(/\D/g, "");
+  if (d.length === 11 && d[0] === "1") d = d.slice(1);
+  if (d.length !== 10) return d.length > 0 && d.length < 7;
+  if (/^[01]/.test(d) || /^[01]/.test(d.slice(3))) return true;
+  if (d.slice(3, 6) === "555" && /^01\d\d$/.test(d.slice(6))) return true;
+  if (/^(\d)\1{9}$/.test(d) || d === "1234567890") return true;
+  return false;
+}
 function isRural(s) {
   const addr = String(s.property_address || "").trim(),
     ia = String(s.property_state || "IA").toUpperCase() === "IA";
@@ -162,6 +173,7 @@ var P = {
       o.includes("@") ? (r = r || o) : (p = p || o);
     }
     if (!S || (!r && !p)) return i(400, { ok: !1, error: "missing" });
+    if (p && isJunkPhone(p)) return i(200, { ok: !0 });
     // Text sign-up page: the whole point is texting, so a phone + the checked box are required
     if (s.form === "text_signup" && (!p || s.sms_consent !== "yes"))
       return i(400, { ok: !1, error: "consent" });
