@@ -17,6 +17,24 @@
     return o;
   }
   utm();
+  // JLR Go: links an agent shares carry ?agent=their-page-slug. Remember it for 30 days so
+  // that visitor's leads from ANY page go to the agent who shared the link (agent pages still
+  // route to their own agent). Name + FUB id are read from the agent's page, so nothing to maintain.
+  function refAgent() {
+    try {
+      var q = new URLSearchParams(location.search).get('agent');
+      if (q && /^[a-z]+(-[a-z]+){0,4}$/.test(q)) {
+        fetch('/agents/' + q + '/').then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+          var m = t.match(/<body[^>]*data-agent="([^"]+)"[^>]*data-agent-id="(\d+)"/);
+          if (m) localStorage.setItem('jlr_ref', JSON.stringify({ slug: q, name: m[1], id: m[2], at: Date.now() }));
+        }).catch(function () {});
+      }
+      var o = JSON.parse(localStorage.getItem('jlr_ref') || 'null');
+      if (o && Date.now() - o.at < 30 * 864e5) return o;
+    } catch (e) {}
+    return null;
+  }
+  refAgent();
   function track(name, params) {
     try { if (window.gtag) gtag('event', name, params || {}); } catch (e) {}
     try { if (window.fbq) fbq('track', 'Lead', params || {}); } catch (e) {}
@@ -26,9 +44,10 @@
   function send(form, data) {
     data.form = form;
     var B = document.body; // agent pages route leads straight to that agent
-    data.listing = { slug: 'website-' + PAGE, source: 'JLR Website', address: '', city: '', state: 'IA', agent: B.getAttribute('data-agent') || 'Jamie Leaders', agentId: B.getAttribute('data-agent-id') || '1' };
+    var ref = B.getAttribute('data-agent-id') ? null : refAgent(); // a page's own agent wins over a shared link
+    data.listing = { slug: 'website-' + PAGE, source: 'JLR Website', address: '', city: '', state: 'IA', agent: (ref && ref.name) || B.getAttribute('data-agent') || 'Jamie Leaders', agentId: (ref && ref.id) || B.getAttribute('data-agent-id') || '1' };
     data.page = location.href; data.utm = utm();
-    data.message = (data.message || '') + (data.message ? ' · ' : '') + 'From the JLR website (' + PAGE + '). ' + location.href;
+    data.message = (data.message || '') + (data.message ? ' · ' : '') + 'From the JLR website (' + PAGE + '). ' + location.href + (ref ? ' · Came in through a link ' + ref.name + ' shared (JLR Go).' : '');
     return fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw j; track('generate_lead', { form: form, page: PAGE }); return j; }); });
   }
