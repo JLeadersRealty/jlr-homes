@@ -33,7 +33,7 @@ jobs:
       AIM_SLUGS: ${{ github.event.inputs.aim_slugs }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install helpers
         run: pip install -q markdown pillow
       - name: Publish ready posts
