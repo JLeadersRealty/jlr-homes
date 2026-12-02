@@ -17,7 +17,7 @@ jobs:
       SHEET_CSV: https://docs.google.com/spreadsheets/d/1AJT37c-Zw_gGVaBtYVRkUbQ-jME6M5IXvQqD9mihQNE/export?format=csv&gid=0
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Apply updates
         run: python3 _tools/apply_updates.py
       - name: Save and redeploy
