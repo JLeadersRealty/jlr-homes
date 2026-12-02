@@ -86,5 +86,13 @@
   "date": "2026-11-26",
   "result": "published",
   "reason": ""
+ },
+ {
+  "id": "1509c7ffec4d",
+  "at": "2026-12-02T21:41:32Z",
+  "slug": "council-bluffs-pottawattamie-county-market-report-december-2026",
+  "date": "2026-12-02",
+  "result": "rejected",
+  "reason": "Topic must be one of Acreage, Buying, Investing, Local, Selling"
  }
 ]
