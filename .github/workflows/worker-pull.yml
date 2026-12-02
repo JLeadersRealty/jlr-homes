@@ -10,7 +10,7 @@ jobs:
       ACCT: f66193d08a12dd0421635aac4664a34a
       SCRIPT: jlr-leads
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Download code and settings (names only, never secret values)
         run: |
           set -e
