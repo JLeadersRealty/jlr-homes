@@ -1,0 +1,39 @@
+# One-time update (12/2/2026): takes the office street address off the listing sites
+# (homes.jleadersrealty.org) fine-print line. Leaves /terms/ alone. Run once by hand.
+name: Listing sites address fix (one-time)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update listing sites
+        run: |
+          python3 - <<'PY'
+          import os
+          OLD = "J. Leaders Realty · 3396 Waverly Ave, Shelby, IA 51570 · "
+          NEW = "J. Leaders Realty · Shelby, IA · "
+          n = 0
+          for root, dirs, files in os.walk("."):
+              dirs[:] = [d for d in dirs if d not in (".git", "_website", "_tools", "_worker", ".github")]
+              for f in files:
+                  if not f.endswith(".html"): continue
+                  p = os.path.join(root, f)
+                  s = open(p, encoding="utf-8").read()
+                  t = s.replace(OLD, NEW)
+                  if t != s:
+                      open(p, "w", encoding="utf-8").write(t); n += 1; print("updated", p)
+          print("files changed:", n)
+          PY
+      - name: Save
+        run: |
+          set -e
+          git config user.name "jlr-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing to change"; exit 0; fi
+          git commit -qm "Listing sites: office street address off the fine print"
+          git pull --rebase -q && git push
