@@ -1,0 +1,49 @@
+# One-time update (12/2/2026): takes the exact office street address off the websites (Jamie's rule:
+# say "Shelby, IA" only) and fixes the blog author box to "since 2015". Run once by hand.
+name: Address + since-2015 fix (one-time)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update files
+        run: |
+          python3 - <<'PY'
+          import os
+          A_OLD = "3396 Waverly Ave, Shelby, IA 51570<br>"
+          A_NEW = "Based in Shelby, IA<br>"
+          Y_OLD = "across western Iowa and the Omaha metro since 2017."
+          Y_NEW = "across western Iowa and the Omaha metro since 2015."
+          n = 0
+          for root, dirs, files in os.walk("."):
+              dirs[:] = [d for d in dirs if d != ".git"]
+              for f in files:
+                  if not f.endswith((".html", ".txt", ".js", ".json", ".py")): continue
+                  p = os.path.join(root, f)
+                  try: s = open(p, encoding="utf-8").read()
+                  except UnicodeDecodeError: continue
+                  t = s.replace(A_OLD, A_NEW).replace(Y_OLD, Y_NEW)
+                  if t != s:
+                      open(p, "w", encoding="utf-8").write(t); n += 1
+          print("files changed:", n)
+          left = [os.path.join(r, f) for r, d, fs in os.walk(".") if ".git" not in r for f in fs
+                  if f.endswith(".html") and "3396 Waverly" in open(os.path.join(r, f), encoding="utf-8", errors="ignore").read()]
+          print("address still on:", left)
+          PY
+      - name: Save and redeploy
+        run: |
+          set -e
+          git config user.name "jlr-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing to change"; exit 0; fi
+          git commit -qm "Take office street address off the sites; author box says since 2015"
+          git pull --rebase -q && git push
+          gh workflow run website-deploy.yml
