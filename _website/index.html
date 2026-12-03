@@ -1068,7 +1068,7 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
       <div class="sfield"><label for="sMax">Max price</label><select id="sMax"><option>No max</option><option>$300K</option><option>$500K</option><option>$750K</option><option>$1M</option><option>$2.5M+</option></select></div>
       <div class="sfield"><label for="sBeds">Beds</label><select id="sBeds"><option>Any</option><option>2+</option><option>3+</option><option>4+</option><option>5+</option></select></div>
       <div class="sfield"><label for="sType">Type</label><select id="sType"><option>All homes</option><option>House</option><option>Acreage</option><option>Land / Lots</option><option>Condo / Townhome</option><option>Commercial</option></select></div>
-      <button class="btn" type="submit">Search</button>
+      <a class="btn" id="sGo" href="https://jleadersrealty.idxbroker.com/idx/results/listings">Search</a>
     </form>
     <div class="quick rv">
       <span class="qlabel">Popular:</span>
@@ -1531,8 +1531,8 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
     var IDX='https://jleadersrealty.idxbroker.com/idx/';
     var T={'council bluffs':[10525],'cb':[10525],'omaha':[34468],'elkhorn':[14290],'papillion':[35358],'papio':[35358],'la vista':[24845],'gretna':[19273],'bellevue':[3446],'bennington':[3629],'ralston':[38361],'springfield':[44260],'valley':[48651,1163],'waterloo':[50163],'blair':[4345],'fremont':[17055,1669],'lincoln':[26502,26501,2033],'carter lake':[7483],'neola':[32241],'minden':[30450,30453],'shelby':[42526,42520,2906,1244],'avoca':[2170,2175],'treynor':[46889],'underwood':[47380],'missouri valley':[30612],'glenwood':[18229],'logan':[26975],'woodbine':[52471],'harlan':[20105,766],'atlantic':[1943],'oakland':[33972,33962],'crescent':[10782],'honey creek':[21736],'walnut':[49770],'malvern':[28066],'pacific junction':[35099],'plattsmouth':[36964]};
     var P={'$200K':200000,'$300K':300000,'$500K':500000,'$750K':750000,'$1M':1000000,'$2.5M+':2500000};
-    document.getElementById('sForm').addEventListener('submit',function(e){
-      e.preventDefault();
+    var go=document.getElementById('sGo'),sf=document.getElementById('sForm');
+    function build(){
       var q=[],loc=document.getElementById('sLoc').value.trim().toLowerCase().replace(/,?\s*(ia|iowa|ne|nebraska)$/,'').trim();
       var lp=P[document.getElementById('sMin').value],hp=P[document.getElementById('sMax').value];
       var bd=parseInt(document.getElementById('sBeds').value,10),ty=document.getElementById('sType').value;
@@ -1541,8 +1541,11 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
       if(lp)q.push('lp='+lp); if(hp&&hp<2500000)q.push('hp='+hp); if(bd)q.push('bd='+bd);
       if(ty==='House'||ty==='Condo / Townhome')q.push('pt=sfr'); else if(ty==='Acreage')q.push('pt=sfr','acres=1'); else if(ty==='Land / Lots')q.push('pt=ld'); else if(ty==='Commercial')q.push('pt=com');
       var url=(loc&&!/^\d{5}$/.test(loc)&&!T[loc])?IDX+'search/basic':IDX+'results/listings'+(q.length?'?'+q.join('&'):'');
-      location.href=url;
-    });
+      go.href=url;
+    }
+    sf.addEventListener('input',build);sf.addEventListener('change',build);build();
+    sf.addEventListener('submit',function(e){e.preventDefault();build();go.click();});
+    document.getElementById('sLoc').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();build();go.click();}});
   })();
 
   /* modal: price alerts + ask a question */
