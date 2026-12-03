@@ -3,8 +3,8 @@
 /home-value/       /#value       301
 /ready-to-sell     /#quiz        301
 /ready-to-sell/    /#quiz        301
-/search            /#search      302
-/search/           /#search      302
+/search            https://jleadersrealty.idxbroker.com/idx/search/basic      302
+/search/           https://jleadersrealty.idxbroker.com/idx/search/basic      302
 /about             /#about       301
 /about/            /#about       301
 /contact           /#talk        301

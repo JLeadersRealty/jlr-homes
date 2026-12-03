@@ -1072,7 +1072,7 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
     </form>
     <div class="quick rv">
       <span class="qlabel">Popular:</span>
-      <a href="#search" class="chip">Council Bluffs</a><a href="#search" class="chip">Omaha</a><a href="#search" class="chip">Acreages 1+ acre</a><a href="#search" class="chip">New construction</a><a href="#search" class="chip">Under $300K</a><a href="#search" class="chip">New this week</a><a href="#search" class="chip">Open houses</a>
+      <a href="https://jleadersrealty.idxbroker.com/idx/results/listings?ccz=city&amp;city[]=10525" class="chip">Council Bluffs</a><a href="https://jleadersrealty.idxbroker.com/idx/results/listings?ccz=city&amp;city[]=34468" class="chip">Omaha</a><a href="https://jleadersrealty.idxbroker.com/idx/results/listings?ccz=city&amp;city[]=14290" class="chip">Elkhorn</a><a href="https://jleadersrealty.idxbroker.com/idx/results/listings?pt=sfr&amp;acres=1&amp;ccz=city&amp;city[]=10525&amp;city[]=34468&amp;city[]=14290&amp;city[]=19273&amp;city[]=3629&amp;city[]=32241&amp;city[]=46889&amp;city[]=47380&amp;city[]=10782&amp;city[]=21736&amp;city[]=30450&amp;city[]=30453&amp;city[]=42526&amp;city[]=42520&amp;city[]=2170&amp;city[]=2175&amp;city[]=30612&amp;city[]=18229" class="chip">Acreages 1+ acre</a><a href="https://jleadersrealty.idxbroker.com/idx/results/listings?lp=750000&amp;srt=prd&amp;ccz=city&amp;city[]=10525&amp;city[]=34468&amp;city[]=14290&amp;city[]=35358&amp;city[]=19273&amp;city[]=3629&amp;city[]=24845" class="chip">Luxury $750K+</a><a href="https://jleadersrealty.idxbroker.com/idx/results/listings?hp=300000&amp;ccz=city&amp;city[]=10525&amp;city[]=34468" class="chip">Under $300K</a><a href="https://jleadersrealty.idxbroker.com/idx/results/listings?add=7&amp;srt=newest&amp;ccz=city&amp;city[]=10525&amp;city[]=34468" class="chip">New this week</a><a href="https://jleadersrealty.idxbroker.com/idx/results/listings?woh=y&amp;ccz=city&amp;city[]=10525&amp;city[]=34468" class="chip">Open houses</a>
     </div>
     <div class="sperks rv">
       <div><b>Save your searches</b><span>Get new listings by email the day they hit the market.</span></div>
@@ -1527,7 +1527,23 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
   var acre=document.getElementById('acreImg'), band=acre.parentNode;
   if(!reduce){window.addEventListener('scroll',function(){var r=band.getBoundingClientRect(),vh=innerHeight;if(r.bottom<0||r.top>vh)return;var q=(vh-r.top)/(vh+r.height);acre.style.transform='translateY('+((q-0.5)*-12).toFixed(2)+'%) scale(1.06)';},{passive:true});}
   [].forEach.call(document.querySelectorAll('.chip'),function(c){c.addEventListener('click',function(){[].forEach.call(document.querySelectorAll('.chip'),function(x){x.classList.remove('on')});c.classList.add('on');});});
-  document.getElementById('sForm').addEventListener('submit',function(e){e.preventDefault();var o=document.getElementById('sOut');var l=document.getElementById('sLoc').value.trim()||'all of Iowa & Nebraska';o.hidden=false;o.innerHTML='<b>Searching '+l.replace(/[<>&]/g,'')+'</b>On the live site this opens full map and list results from the MLS, with saved searches and favorites. New sign-ups go straight into Follow Up Boss.';});
+  (function(){
+    var IDX='https://jleadersrealty.idxbroker.com/idx/';
+    var T={'council bluffs':[10525],'cb':[10525],'omaha':[34468],'elkhorn':[14290],'papillion':[35358],'papio':[35358],'la vista':[24845],'gretna':[19273],'bellevue':[3446],'bennington':[3629],'ralston':[38361],'springfield':[44260],'valley':[48651,1163],'waterloo':[50163],'blair':[4345],'fremont':[17055,1669],'lincoln':[26502,26501,2033],'carter lake':[7483],'neola':[32241],'minden':[30450,30453],'shelby':[42526,42520,2906,1244],'avoca':[2170,2175],'treynor':[46889],'underwood':[47380],'missouri valley':[30612],'glenwood':[18229],'logan':[26975],'woodbine':[52471],'harlan':[20105,766],'atlantic':[1943],'oakland':[33972,33962],'crescent':[10782],'honey creek':[21736],'walnut':[49770],'malvern':[28066],'pacific junction':[35099],'plattsmouth':[36964]};
+    var P={'$200K':200000,'$300K':300000,'$500K':500000,'$750K':750000,'$1M':1000000,'$2.5M+':2500000};
+    document.getElementById('sForm').addEventListener('submit',function(e){
+      e.preventDefault();
+      var q=[],loc=document.getElementById('sLoc').value.trim().toLowerCase().replace(/,?\s*(ia|iowa|ne|nebraska)$/,'').trim();
+      var lp=P[document.getElementById('sMin').value],hp=P[document.getElementById('sMax').value];
+      var bd=parseInt(document.getElementById('sBeds').value,10),ty=document.getElementById('sType').value;
+      if(/^\d{5}$/.test(loc))q.push('ccz=zipcode','zipcode[]='+loc);
+      else if(T[loc]){q.push('ccz=city');T[loc].forEach(function(id){q.push('city[]='+id);});}
+      if(lp)q.push('lp='+lp); if(hp&&hp<2500000)q.push('hp='+hp); if(bd)q.push('bd='+bd);
+      if(ty==='House'||ty==='Condo / Townhome')q.push('pt=sfr'); else if(ty==='Acreage')q.push('pt=sfr','acres=1'); else if(ty==='Land / Lots')q.push('pt=ld'); else if(ty==='Commercial')q.push('pt=com');
+      var url=(loc&&!/^\d{5}$/.test(loc)&&!T[loc])?IDX+'search/basic':IDX+'results/listings'+(q.length?'?'+q.join('&'):'');
+      location.href=url;
+    });
+  })();
 
   /* modal: price alerts + ask a question */
   var modal=document.getElementById('modal'),mForm=document.getElementById('mForm'),mDone=document.getElementById('mDone'),mode='alert',home='';
