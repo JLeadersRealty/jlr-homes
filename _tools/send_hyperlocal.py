@@ -15,7 +15,9 @@ Outbox file format:
   "html": "<full html>",
   "text": "plain text version",
   "fub_ids": [561, 2415, ...],              # FUB person ids (Jamie's sendable contacts)
-  "copy_to_jamie": true                     # Jamie gets one copy marked [Sent to N]
+  "copy_to_jamie": true,                    # Jamie gets one copy marked [Sent to N]
+  "test": false                             # true = look up the FUB ids (proves the key works) but
+                                            #        email ONLY Jamie, marked [TEST to N]
 }
 """
 import base64, glob, json, os, shutil, sys, time, urllib.error, urllib.request
@@ -112,6 +114,16 @@ def main():
             if e != JAMIE and e not in emails:
                 emails.append(e)
         sent, errors = 0, []
+        if job.get("test"):
+            n = len(emails)
+            code, res = send_batch([build(JAMIE, f"[TEST would go to {n}] {job['subject']}", job["html"], job["text"])],
+                                   f"{jid}-test")
+            if code == 200:
+                sent = 1
+            else:
+                errors.append(f"test: HTTP {code} {str(res.get('error', ''))[:160]}")
+            emails = []
+            job["copy_to_jamie"] = False
         for i in range(0, len(emails), 100):
             chunk = emails[i:i + 100]
             msgs = [build(e, job["subject"], job["html"], job["text"]) for e in chunk]
@@ -126,7 +138,7 @@ def main():
                               f"{jid}-copy")
             copy = c == 200
         result = {"id": jid, "subject": job["subject"], "sent_at": datetime.now(timezone.utc).isoformat(),
-                  "fub_ids": len(ids), "sent": sent, "skipped": skipped, "errors": errors,
+                  "fub_ids": len(ids), "test": bool(job.get("test")), "would_send": len(emails) if not job.get("test") else None, "sent": sent, "skipped": skipped, "errors": errors,
                   "copy_to_jamie": copy}
         print(json.dumps(result))  # counts only, never addresses
         if errors and sent == 0:
