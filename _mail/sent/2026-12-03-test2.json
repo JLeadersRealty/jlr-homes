@@ -1,0 +1,12 @@
+{
+ "id": "2026-12-03-test2",
+ "subject": "[TEST] Jamie's note: testing the new Hyperlocal sender",
+ "sent_at": "2026-12-03T16:45:13.497637+00:00",
+ "fub_ids": 2,
+ "test": true,
+ "would_send": null,
+ "sent": 1,
+ "skipped": {},
+ "errors": [],
+ "copy_to_jamie": null
+}
