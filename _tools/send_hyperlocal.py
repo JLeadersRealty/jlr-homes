@@ -38,7 +38,9 @@ FUB = os.environ.get("FUB_API_KEY", "")
 def req(url, method="GET", data=None, headers=None, tries=4):
     body = json.dumps(data).encode() if data is not None else None
     for i in range(tries):
-        r = urllib.request.Request(url, data=body, method=method, headers=headers or {})
+        h = {"User-Agent": "jlr-hyperlocal/1.0", "Accept": "application/json"}
+        h.update(headers or {})
+        r = urllib.request.Request(url, data=body, method=method, headers=h)
         try:
             with urllib.request.urlopen(r, timeout=60) as resp:
                 return resp.status, json.loads(resp.read() or b"{}")
