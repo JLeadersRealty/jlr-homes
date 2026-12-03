@@ -524,6 +524,10 @@ footer .legal{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.1);padding
 .prose ul.calc li b{font-variant-numeric:tabular-nums;color:var(--ink)}
 .prose ul.calc li:nth-last-child(-n+1){font-weight:600}.prose ul.calc li:last-child b{font:400 22px var(--serif)}
 
+
+/* IDX sign-up / log-in popups: always centered on screen, above the header and tab bar (phones open it off screen otherwise) */
+.ui-dialog{position:fixed!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 24px))!important;max-height:calc(100dvh - 32px);overflow:auto;z-index:100001!important}
+.ui-widget-overlay{position:fixed!important;inset:0!important;z-index:100000!important}
 </style>
 <meta name="theme-color" content="#0B1B2B">
 <link rel="manifest" href="https://www.jleadersrealty.org/manifest.webmanifest">
