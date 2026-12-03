@@ -1,0 +1,12 @@
+{
+ "id": "2026-12-03-test",
+ "subject": "[TEST] Jamie's note: testing the new Hyperlocal sender",
+ "sent_at": "2026-12-03T16:41:25.251539+00:00",
+ "fub_ids": 1,
+ "sent": 0,
+ "skipped": {
+  "not found in FUB": 1
+ },
+ "errors": [],
+ "copy_to_jamie": null
+}
