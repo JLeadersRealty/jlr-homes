@@ -115,33 +115,5 @@
       "vt": true,
       "specs": "6-unit building + a 3 bed, 1 bath house next door · sold together"
     }
-  },
-  {
-    "slug": "505-brady",
-    "status": "active",
-    "address": "505 Brady St",
-    "city": "Minden, IA",
-    "price": "$349,900",
-    "beds": 3,
-    "baths": "1.75",
-    "sqft": "1,471",
-    "tagline": "New construction. Nobody's lived here yet.",
-    "photo": "https://res.cloudinary.com/placester/image/upload/c_fill,w_1200,h_800,q_auto,f_auto/v1/inception-app-prod/N2QyNzhhYzItMjU5NC00N2U2LWEzYTQtYTUxZDY1MTRmMjAx/content/2026/11/bf13e85bbf863b0127c928798891bd98ff974e2e.jpg",
-    "agent": "Jamie Leaders",
-    "added": "2026-11-16",
-    "home": {
-      "pill": "New Construction",
-      "img": [
-        "/img/008302c39caa.jpg",
-        "/img/a8b10c9d24cb.jpg",
-        "/img/2f7181d72ef0.jpg"
-      ],
-      "alt": [
-        "Kitchen peninsula with bar seating and pendant lights at 505 Brady St",
-        "Primary bath with double vanity and arched mirrors",
-        "Bedroom with a window looking out to open fields"
-      ],
-      "hook": "Brand-new ranch with field views out back"
-    }
   }
 ]
