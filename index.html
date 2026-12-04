@@ -68,7 +68,7 @@ footer{font-size:12px;color:var(--muted);text-align:center;padding:24px}
   </section>
 
   <div id="sections"></div>
-  <noscript><p><a href="505-brady/">505 Brady St, Minden, IA</a></p></noscript>
+  <noscript><p><a href="https://www.jleadersrealty.org/">See our listings at jleadersrealty.org</a></p></noscript>
 </main>
 
 <section class="cta">
@@ -96,7 +96,7 @@ fetch('listings.json',{cache:'no-cache'}).then(function(r){return r.json();}).th
     }).join('')+'</div>';
   });
   document.getElementById('sections').innerHTML=out||'<p class="empty">New homes coming soon. Call 402.773.8511.</p>';
-}).catch(function(){document.getElementById('sections').innerHTML='<p><a href="505-brady/">505 Brady St, Minden, IA</a></p>';});
+}).catch(function(){document.getElementById('sections').innerHTML='<p><a href="https://www.jleadersrealty.org/">See our listings at jleadersrealty.org</a></p>';});
 </script>
 </body>
 </html>
