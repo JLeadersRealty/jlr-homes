@@ -19,7 +19,7 @@
   },
   {
     "slug": "103-washington",
-    "status": "active",
+    "status": "pending",
     "address": "103 W Washington St",
     "city": "Avoca, IA",
     "price": "$114,900",
@@ -33,7 +33,8 @@
     "home": {
       "alt": "103 W Washington St, a one-level home on a corner lot in Avoca, Iowa",
       "specs": "2 beds · 1 bath · 900 sq ft · .28-acre corner lot"
-    }
+    },
+    "back_on_market": false
   },
   {
     "slug": "933-east-ridge",
