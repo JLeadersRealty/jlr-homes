@@ -119,6 +119,30 @@ async function k(c, b, h) {
       })),
   };
 }
+// Listing-site traffic (seller reports). jlr.js sends a tiny beacon to /t on each listing page view
+// and key actions. We store only counts + Cloudflare's approximate city/region, never names or IPs.
+// Needs the TRAFFIC Analytics Engine binding (added by the "Listing traffic setup" action).
+async function trackHit(c, b, h) {
+  const done = new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": $.includes(h) ? h : $[0] } });
+  if (c.method !== "POST" || !$.includes(h) || !b.TRAFFIC) return done;
+  const ua = c.headers.get("User-Agent") || "";
+  if (!ua || /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|pingdom|monitor/i.test(ua)) return done;
+  let d;
+  try { d = JSON.parse(await c.text()); } catch { return done; }
+  const clean = (v, n, re) => String(v || "").toLowerCase().replace(re || /[^a-z0-9_.-]/g, "").slice(0, n),
+    slug = clean(d.s, 60, /[^a-z0-9-]/g);
+  if (!slug) return done;
+  const cf = c.cf || {};
+  try {
+    b.TRAFFIC.writeDataPoint({
+      indexes: [slug],
+      blobs: [slug, clean(d.e, 30) || "view", String(cf.city || ""), String(cf.region || ""), String(cf.country || ""),
+        clean(d.r, 40) || "direct", clean(d.d, 10), clean(d.v, 16), clean(d.x, 40)],
+      doubles: [1, d.n ? 1 : 0],
+    });
+  } catch (e) { console.log("traffic write failed", String(e).slice(0, 200)); }
+  return done;
+}
 var P = {
   async fetch(c, b) {
     const h = c.headers.get("Origin") || "",
@@ -134,6 +158,7 @@ var P = {
           headers: { ...y, "Content-Type": "application/json" },
         });
     if (c.method === "OPTIONS") return new Response(null, { headers: y });
+    if (new URL(c.url).pathname === "/t") return trackHit(c, b, h);
     if (c.method !== "POST") return i(405, { ok: !1 });
     if (!$.includes(h)) return i(403, { ok: !1 });
     let s;

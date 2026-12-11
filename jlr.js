@@ -38,9 +38,50 @@
     window.widgetTracker('create', CFG.fubPixel); window.widgetTracker('send', 'pageview');
   }
 
+  /* ---------- Listing traffic for seller reports (our own, no cookies) ----------
+     Sends a tiny beacon to the jlr-leads Worker: which listing, what happened, where the visit came from
+     (ad, Google, QR piece, text link...) and phone vs computer. Cloudflare adds the approximate city.
+     No names, emails or IP addresses are stored. Weekly report: "Listing traffic report" GitHub action. */
+  var SLUG = (function () {
+    var b = document.getElementById('jlr-leads'), s = b && b.dataset.slug;
+    if (!s && location.hostname === 'homes.jleadersrealty.org') { var p = location.pathname.split('/')[1]; if (/^\d/.test(p)) s = p; }
+    return s || '';
+  })();
+  var VISIT = (function () {
+    var q = new URLSearchParams(location.search), src = (q.get('utm_source') || '').toLowerCase(), r = '';
+    try { r = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
+    if (!src) {
+      src = /facebook|fb\.|messenger/.test(r) ? 'facebook' : /instagram/.test(r) ? 'instagram' : /google/.test(r) ? 'google'
+        : /bing|duckduckgo|yahoo/.test(r) ? 'other-search' : /zillow/.test(r) ? 'zillow' : /realtor\.com/.test(r) ? 'realtor.com'
+        : /tiktok/.test(r) ? 'tiktok' : /youtube/.test(r) ? 'youtube' : /jleadersrealty\.org$/.test(r) ? 'jlr-website'
+        : /chatgpt|openai|perplexity|claude|gemini|copilot/.test(r) ? 'ai-search' : r ? 'other-site' : 'direct-or-text';
+      try { var keep = sessionStorage.getItem('jlr_src'); if (keep && (src === 'direct-or-text' || src === 'jlr-website')) src = keep; } catch (e) {}
+    }
+    try { sessionStorage.setItem('jlr_src', src); } catch (e) {}
+    var w = Math.min(screen.width, screen.height), dev = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'phone' : (w < 1000 && 'ontouchstart' in window) ? 'tablet' : 'computer';
+    var vid = '', fresh = 0;
+    try { vid = localStorage.getItem('jlr_vid'); if (!vid) { vid = Math.random().toString(36).slice(2, 12); localStorage.setItem('jlr_vid', vid); fresh = 1; } } catch (e) {}
+    return { r: src, d: dev, v: vid, n: fresh };
+  })();
+  var BEACON = CFG.leadsEndpoint ? CFG.leadsEndpoint.replace(/\/$/, '') + '/t' : '';
+  var sent = {};
+  function beacon(ev, extra, once) {
+    if (!SLUG || !BEACON || /^test/i.test(SLUG)) return;
+    if (once) { if (sent[ev + extra]) return; sent[ev + extra] = 1; }
+    var body = JSON.stringify({ s: SLUG, e: ev, x: extra || '', r: VISIT.r, d: VISIT.d, v: VISIT.v, n: ev === 'view' ? VISIT.n : 0 });
+    try { if (navigator.sendBeacon && navigator.sendBeacon(BEACON, body)) return; } catch (e) {}
+    try { fetch(BEACON, { method: 'POST', body: body, keepalive: true, mode: 'no-cors' }); } catch (e) {}
+  }
+  window.JLR_beacon = beacon;
+  beacon('view');
+  setTimeout(function () { if (document.visibilityState === 'visible') beacon('engaged_30s', '', true); }, 30000);
+  var BEACON_EVENTS = { click_call: 1, click_text: 1, click_email: 1, generate_lead: 1, video_play: 1, photo_open: 1, share: 1, directions: 1 };
+
   function track(name, params) {
     try { gtag('event', name, params || {}); } catch (e) {}
     try { if (window.fbq) fbq('trackCustom', name, params || {}); } catch (e) {}
+    if (BEACON_EVENTS[name]) beacon(name, (params && (params.form || params.piece)) || '', name !== 'generate_lead');
+    if (name === 'scroll_depth' && params && params.percent === 100) beacon('scrolled_all', '', true);
   }
   window.JLR_track = track;
 
@@ -51,6 +92,18 @@
     if (h.indexOf('tel:') === 0) { track('click_call', { link: h }); if (window.fbq) fbq('track', 'Contact'); }
     else if (h.indexOf('sms:') === 0) { track('click_text', { link: h }); if (window.fbq) fbq('track', 'Contact'); }
     else if (h.indexOf('mailto:') === 0) track('click_email', { link: h });
+    else if (/maps\.(google|apple)\.com|goo\.gl\/maps|maps\.app/.test(h)) track('directions', {});
+    else if (/\.(jpe?g|png|webp)(\?|$)/i.test(h)) track('photo_open', {});
+  });
+  document.addEventListener('play', function (e) {          // tour/walkthrough videos (not the scroll-driven hero clip)
+    if (e.target && e.target.tagName === 'VIDEO' && e.target.id !== 'jlrlHeroVid') track('video_play', {});
+  }, true);
+  addEventListener('blur', function () {                     // YouTube/Vimeo tours are iframes: a tap into one moves focus to it
+    setTimeout(function () {
+      var f = document.activeElement;
+      if (f && f.tagName === 'IFRAME' && /youtube|vimeo/.test(f.src)) track('video_play', {});
+      else if (f && f.tagName === 'IFRAME' && /maps/.test(f.src)) track('directions', {});
+    }, 0);
   });
   var marks = [25, 50, 75, 100], hit = {};
   window.addEventListener('scroll', function () {

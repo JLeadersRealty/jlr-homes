@@ -1,0 +1,65 @@
+# One-time (safe to re-run): adds the TRAFFIC Analytics Engine binding to the jlr-leads Worker so the
+# listing-site beacon (/t) can store visit counts, then checks the API token can read them back.
+# Keeps every existing secret/binding as it is ("inherit"). Writes only pass/fail to _tools/traffic-setup-log.json.
+name: Listing traffic setup
+on:
+  push:
+    branches: [main]
+    paths: ['_tools/traffic-setup.txt']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ACCT: f66193d08a12dd0421635aac4664a34a
+      SCRIPT: jlr-leads
+    steps:
+      - uses: actions/checkout@v5
+      - name: Add binding
+        run: |
+          set -e
+          curl -sS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$ACCT/workers/scripts/$SCRIPT/settings" -o /tmp/cur.json
+          python3 - <<'PY'
+          import json
+          cur = json.load(open('/tmp/cur.json'))
+          log = {'read_settings': cur.get('success'), 'read_errors': [e.get('message') for e in cur.get('errors', [])]}
+          b = (cur.get('result') or {}).get('bindings', [])
+          log['existing'] = [{'type': x.get('type'), 'name': x.get('name')} for x in b]
+          new = [{'type': 'inherit', 'name': x['name']} for x in b if x.get('name') != 'TRAFFIC']
+          new.append({'type': 'analytics_engine', 'name': 'TRAFFIC', 'dataset': 'jlr_listing_traffic'})
+          json.dump({'bindings': new}, open('/tmp/settings.json', 'w'))
+          json.dump(log, open('/tmp/log.json', 'w'))
+          PY
+          curl -sS -X PATCH -H "Authorization: Bearer $CF_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$ACCT/workers/scripts/$SCRIPT/settings" \
+            -F "settings=@/tmp/settings.json;type=application/json" -o /tmp/patch.json
+          curl -sS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$ACCT/workers/scripts/$SCRIPT/settings" -o /tmp/after.json
+      - name: Test reading the data back
+        env:
+          CF_ACCOUNT: f66193d08a12dd0421635aac4664a34a
+          TRAFFIC_TEST_ONLY: '1'
+        run: python3 _tools/traffic_report.py > /tmp/q.txt 2>&1 || true
+      - name: Save pass/fail log
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, datetime
+          log = json.load(open('/tmp/log.json'))
+          p = json.load(open('/tmp/patch.json'))
+          a = json.load(open('/tmp/after.json'))
+          log['patch_success'] = p.get('success')
+          log['patch_errors'] = [str(e.get('code')) + ' ' + str(e.get('message')) for e in p.get('errors', [])]
+          log['bindings_after'] = [{'type': x.get('type'), 'name': x.get('name')} for x in (a.get('result') or {}).get('bindings', [])]
+          log['query_test'] = open('/tmp/q.txt').read().strip()[-300:]
+          log['ran'] = datetime.datetime.utcnow().isoformat() + 'Z'
+          json.dump(log, open('_tools/traffic-setup-log.json', 'w'), indent=2)
+          PY
+          git config user.name "JLR Traffic Setup"
+          git config user.email "actions@users.noreply.github.com"
+          git add _tools/traffic-setup-log.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "Traffic setup log"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
