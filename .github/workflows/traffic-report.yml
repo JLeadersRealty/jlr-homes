@@ -15,6 +15,7 @@ jobs:
       CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CF_ACCOUNT: f66193d08a12dd0421635aac4664a34a
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      FUB_API_KEY: ${{ secrets.FUB_API_KEY }}
       TRAFFIC_REPORT_TO: ${{ vars.TRAFFIC_REPORT_TO || 'jamie@jleadersrealty.org' }}
     steps:
       - uses: actions/checkout@v5

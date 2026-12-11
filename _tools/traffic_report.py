@@ -18,6 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATASET = "jlr_listing_traffic"
 TOKEN, ACCT = os.environ.get("CF_TOKEN", ""), os.environ.get("CF_ACCOUNT", "")
 RESEND, TO = os.environ.get("RESEND_API_KEY", ""), os.environ.get("TRAFFIC_REPORT_TO", "")
+FUB = os.environ.get("FUB_API_KEY", "")
 TEST_ONLY = os.environ.get("TRAFFIC_TEST_ONLY") == "1"
 
 STATES = {"Alabama": "AL", "Alaska": "AK", "Arizona": "AZ", "Arkansas": "AR", "California": "CA", "Colorado": "CO",
@@ -110,9 +111,26 @@ def listing_block(L, wk, all_):
 </div>"""
 
 
-def send(subject, html):
+def agent_emails():
+    """Listing agent name -> their FUB login email, looked up at send time (never saved in this public repo)."""
+    if not FUB:
+        return {}
+    import base64
+    auth = base64.b64encode(f"{FUB}:".encode()).decode()
+    try:
+        req = urllib.request.Request("https://api.followupboss.com/v1/users?limit=100",
+                                     headers={"Authorization": f"Basic {auth}", "X-System": "JLR-Traffic-Report"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            users = json.load(r).get("users", [])
+        return {u.get("name", "").strip().lower(): u.get("email") for u in users if u.get("email") and u.get("status", "Active") == "Active"}
+    except Exception as e:
+        print("FUB user lookup failed:", type(e).__name__)
+        return {}
+
+
+def send(subject, html, to=None):
     m = re.search(r'^FROM\s*=\s*"([^"]+)"', open(os.path.join(ROOT, "_tools", "send_hyperlocal.py")).read(), re.M)
-    body = {"from": m.group(1) if m else "J. Leaders Realty <updates@jleadersrealty.org>", "to": [TO], "subject": subject, "html": html}
+    body = {"from": m.group(1) if m else "J. Leaders Realty <updates@jleadersrealty.org>", "to": [to or TO], "subject": subject, "html": html}
     req = urllib.request.Request("https://api.resend.com/emails", data=json.dumps(body).encode(), method="POST",
                                  headers={"Authorization": f"Bearer {RESEND}", "Content-Type": "application/json",
                                           "User-Agent": "jlr-traffic-report"})
@@ -136,17 +154,30 @@ def main():
     listings = json.load(open(os.path.join(ROOT, "listings.json")))
     listings = listings if isinstance(listings, list) else listings.get("listings", [])
     live = [L for L in listings if L.get("status", "active") in ("active", "pending", "coming-soon", "sneak-peek")]
-    blocks = "".join(listing_block(L, stats(L["slug"], 7), stats(L["slug"], 90)) for L in live)
+    block = {L["slug"]: listing_block(L, stats(L["slug"], 7), stats(L["slug"], 90)) for L in live}
     today = datetime.now(timezone(timedelta(hours=-6))).strftime("%b %-d, %Y")
-    html = f"""<div style="font:15px/1.45 Inter,Arial,sans-serif;color:#2B2D31;max-width:640px">
+    page = lambda blocks: f"""<div style="font:15px/1.45 Inter,Arial,sans-serif;color:#2B2D31;max-width:640px">
 <h1 style="font:600 22px Montserrat,Arial,sans-serif;color:#0B1B2B;margin:0 0 6px">Listing website traffic · {today}</h1>
 <p style="margin:0;color:#555">Every live listing site, last 7 days. Areas come from internet addresses, so they're approximate:
 phones often show up as the nearest big metro (Omaha, Des Moines). Share areas with sellers as metro/state, not exact towns.
 Bots are filtered out. Totals only, nothing about who visited.</p>
 {blocks or '<p>No live listing sites right now.</p>'}
-<p style="margin-top:28px;color:#777;font-size:13px">Sent by the "Listing traffic report" action in jlr-homes, every Friday morning.</p></div>"""
-    send(f"JLR listing traffic · {today}", html)
-    print(f"Report sent ({len(live)} listing sites).")
+<p style="margin-top:28px;color:#777;font-size:13px">Sent every Friday morning. In Claude, say <b>"run my seller reports"</b> and these numbers go into each seller update, along with Zillow, showings and the competition.</p></div>"""
+    send(f"JLR listing traffic · {today}", page("".join(block.values())))
+    # Each listing agent also gets their own listings, so their Claude can pull it into the Friday seller update.
+    emails, n = agent_emails(), 0
+    by_agent = {}
+    for L in live:
+        by_agent.setdefault(L.get("agent", "").strip().lower(), []).append(block[L["slug"]])
+    for name, blocks in by_agent.items():
+        to = emails.get(name)
+        if not to or to.lower() == TO.lower():
+            continue
+        try:
+            send(f"JLR listing traffic · {today}", page("".join(blocks)), to); n += 1
+        except Exception as e:
+            print("Agent copy failed:", type(e).__name__)
+    print(f"Report sent ({len(live)} listing sites, {n} agent copies).")
 
 
 if __name__ == "__main__":
