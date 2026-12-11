@@ -1,9 +1,9 @@
-# Weekly listing-website traffic email to Jamie (Friday ~7:40 AM Central), before the Friday client updates.
+# Weekly listing-website traffic email to Jamie (Friday ~6:20 AM Central), before the Friday Morning Brief builds the seller reports.
 # Public repo: the report is emailed only. Nothing about traffic is printed to logs or committed.
 name: Listing traffic report
 on:
   schedule:
-    - cron: '40 13 * * 5'
+    - cron: '20 12 * * 5'
   push:
     branches: [main]
     paths: ['_tools/traffic-run.txt']
