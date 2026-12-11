@@ -1,0 +1,45 @@
+# Pulls the jlr-dotloop worker code from Cloudflare, ENCRYPTED to a one-time key held by Claude.
+# The repo is public, so the code never lands here in plain text: only an encrypted artifact (deleted after 1 day).
+name: Pull jlr-dotloop worker (encrypted)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ACCT: f66193d08a12dd0421635aac4664a34a
+      SCRIPT: jlr-dotloop
+    steps:
+      - name: Download and encrypt
+        run: |
+          set -e
+          mkdir -p /tmp/w/out /tmp/w/enc
+          curl -sSf -H "Authorization: Bearer $CF_TOKEN" -D /tmp/w/headers "https://api.cloudflare.com/client/v4/accounts/$ACCT/workers/scripts/$SCRIPT/content/v2" -o /tmp/w/out/raw
+          cp /tmp/w/headers /tmp/w/out/headers.txt
+          curl -sSf -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$ACCT/workers/scripts/$SCRIPT/settings" | python3 -c "import json,sys;s=json.load(sys.stdin)['result'];print(json.dumps({'compatibility_date':s.get('compatibility_date'),'compatibility_flags':s.get('compatibility_flags'),'bindings':[{'type':b.get('type'),'name':b.get('name'),'namespace_id':b.get('namespace_id')} for b in s.get('bindings',[])]},indent=1))" > /tmp/w/out/settings.json
+          tar -czf /tmp/w/code.tgz -C /tmp/w/out .
+          cat > /tmp/w/pub.pem <<'KEY'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAwSpp1XxX96TH+Wk2vUwh
+          4bLAG2ALBp/nMCG/CtNbPT51B3mgcaykMen7dpeHfFsCeZ2i4KX97pgr6E46xOlT
+          P7VDkHgrkUTPaLK2ivmL4txkrmKFz5II9MLftD8JxtEH1x9FdzGdNqmSXw/oUJle
+          GZ7Qzj0+HCkDkPTWnQwOFpDEBjlhA9MI74lzk9P9sFwYAqw6DcZJkcimOxKC+9av
+          TCkUe5UD7m66Wl85yO4t57x2oZiWkuQmlNyTzt4ict65t5MZlo0wxSoG4Xpi5CTC
+          4aYVtLRaWreKwhvnCCYS1ovLk7SX3nCiQs6W5VjAstXHpVvpp35gZwx/UwNoI6jD
+          FaRiyrsZYzoazlVJC+vPbcUBiqsNUuptQHH7B8B/QVRX6H+eCS7R8VBsJTYVHAb+
+          +5R6YePpEC92/LltFQhn6wLo0VhRNDoskOJPvVPRrHHqVXv76YQS83SgLAuiJVFR
+          zSFUo7S05gjqFSEKZoX78SOFaprOdOt2GDRY5hsqCunhAgMBAAE=
+          -----END PUBLIC KEY-----
+          KEY
+          sed -i 's/^ *//' /tmp/w/pub.pem
+          openssl rand -hex 32 > /tmp/w/k
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in /tmp/w/code.tgz -out /tmp/w/enc/code.enc -pass file:/tmp/w/k
+          openssl pkeyutl -encrypt -pubin -inkey /tmp/w/pub.pem -in /tmp/w/k -out /tmp/w/enc/key.enc
+          rm -rf /tmp/w/out /tmp/w/code.tgz /tmp/w/k
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dotloop-encrypted
+          path: /tmp/w/enc/
+          retention-days: 1
