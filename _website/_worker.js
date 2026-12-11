@@ -29,9 +29,14 @@ async function liveRows() {
     return parseCSV(await r.text()).slice(1).filter(x => x.length >= 9 && x[1]);
   } catch (e) { return []; }
 }
+const HIDDEN = /needs jamie|skipped|declined/i;
 const SOC = /^https:\/\/(www\.)?(instagram\.com|facebook\.com|tiktok\.com|youtube\.com|youtu\.be|linkedin\.com|zillow\.com|realtor\.com|share\.google|g\.page|x\.com|twitter\.com|pinterest\.com)\//i;
 function agentLive(rows, name) {
-  const mine = rows.filter(x => x[1].trim().toLowerCase() === name.trim().toLowerCase() && !/needs jamie|skipped/i.test(x[8] || ''));
+  const all = rows.filter(x => x[1].trim().toLowerCase() === name.trim().toLowerCase() && !HIDDEN.test(x[8] || ''));
+  const rem = all.filter(x => (x[2] || '').trim().toLowerCase() === 'remove' && (x[3] || '').trim().length >= 3);
+  const removed = x => rem.some(r => { const kind = (r[4] || '').trim().toLowerCase(), q = r[3].trim().toLowerCase();
+    return (!kind || kind === (x[2] || '').trim().toLowerCase()) && [x[3], x[4]].some(v => (v || '').toLowerCase().includes(q)); });
+  const mine = all.filter(x => !removed(x));
   const of = t => mine.filter(x => (x[2] || '').trim().toLowerCase() === t);
   const reviews = of('review').filter(x => /^y/i.test((x[7] || '').trim()) && x[3]).slice(-3).reverse().map(x =>
     `<figure><div class="st" aria-label="5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><blockquote>${esc(x[3])}</blockquote><figcaption>${esc(x[4])}${x[5] ? ' · ' + esc(x[5]) : ''}${x[6] ? ' · ' + esc(x[6]) : ''}</figcaption></figure>`).join('');
@@ -46,7 +51,7 @@ function agentLive(rows, name) {
 }
 
 // Agent profile basics from the Updates sheet (bio, headshot, towns): newest row of each type wins.
-const COMM = new Set("anita atlantic audubon avoca bellevue bennington blair boys-town brayton carson carter-lake council-bluffs crescent defiance dow-city dunlap earling elk-horn elkhorn elliott emerson exira fort-calhoun glenwood gretna griswold hancock harlan hastings henderson irwin kimballton kirkman la-vista lewis little-sioux logan macedonia magnolia malvern manilla manning marne mcclelland minden mineola missouri-valley modale mondamin moorhead neola oakland omaha-metro pacific-junction panama papillion persia pisgah plattsmouth portsmouth ralston shelby silver-city springfield treynor underwood walnut westphalia wiota woodbine".split(' '));
+const COMM = new Set("anita arnolds-park atlantic audubon avoca bellevue bennington blair boys-town brayton carson carter-lake council-bluffs crescent defiance dow-city dunlap earling elk-horn elkhorn elliott emerson exira fort-calhoun glenwood gretna griswold hancock harlan hastings henderson iowa-great-lakes irwin kimballton kirkman la-vista lewis little-sioux logan macedonia magnolia malvern manilla manning marne mcclelland milford minden mineola missouri-valley modale mondamin moorhead neola oakland okoboji omaha-metro pacific-junction panama papillion persia pisgah plattsmouth portsmouth ralston shelby silver-city spirit-lake springfield treynor underwood walnut west-okoboji westphalia wiota woodbine".split(' '));
 const agentSlug = n => String(n || '').toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
 function photoUrl(x) {
   const all = [x[3] || '', x[9] || ''].join(' ');
@@ -55,18 +60,135 @@ function photoUrl(x) {
   const u = all.match(/https:\/\/[^\s"'<>]+\.(?:jpe?g|png|webp)(?:\?[^\s"'<>]*)?/i);
   return u ? u[0] : '';
 }
-function agentBasics(rows, slug) {
-  const mine = rows.filter(x => agentSlug(x[1]) === slug && !/needs jamie|skipped/i.test(x[8] || ''));
-  const last = t => mine.filter(x => (x[2] || '').trim().toLowerCase() === t).pop();
-  const b = last('bio'), h = last('headshot'), tw = last('towns');
+// Agent fields: Bio / Headshot / Towns rows plus "Field" rows (column E = field key, column D = value).
+// Newest row wins; a value of "clear" puts the page's original back. Stats are never taken from here:
+// they come only from the Stats tab, which Claude fills from Jamie's Real Estate Transactions sheet.
+const STAT_KEYS = new Set(['total_sales', 'closed_sales', 'sales', 'volume', 'sales_volume', 'recent_sale', 'sold_list', 'stats', 'ranking_stat']);
+const fkey = k => String(k || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+function agentFields(rows, slug) {
   const out = {};
-  if (b && (b[3] || '').trim().length > 20) out.bio = esc(b[3].trim());
-  if (h) { const u = photoUrl(h); if (u) out.photo = u; }
-  if (tw && (tw[3] || '').trim()) {
-    const list = tw[3].split(/[,;\n]+/).map(t => t.trim()).filter(Boolean).slice(0, 14);
-    if (list.length) out.towns = list.map(t => { const s = agentSlug(t.replace(/,?\s*(ia|iowa|ne|nebraska)$/i, '')); return /acreage/i.test(t) ? '<a href="/acreages/">Acreages</a>' : COMM.has(s) ? `<a href="/communities/${s}/">${esc(t)}</a>` : `<span>${esc(t)}</span>`; }).join('');
+  for (const x of rows) {
+    if (agentSlug(x[1]) !== slug || HIDDEN.test(x[8] || '')) continue;
+    const t = (x[2] || '').trim().toLowerCase(); let k;
+    if (t === 'field') k = fkey(x[4]); else if (t === 'bio' || t === 'headshot' || t === 'towns') k = t; else continue;
+    if (!k || STAT_KEYS.has(k)) continue;
+    const v = (x[3] || '').trim();
+    if (/^clear$/i.test(v)) { delete out[k]; continue; }
+    if (k === 'headshot') { const u = photoUrl(x); if (u) out.headshot = u; continue; }
+    if (v) out[k] = v.slice(0, 1500);
   }
   return out;
+}
+const digits = v => String(v || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+const fmtPhone = d => d.slice(0, 3) + '.' + d.slice(3, 6) + '.' + d.slice(6);
+const list = v => String(v || '').split(/[,;\n]+/).map(t => t.trim()).filter(Boolean);
+function townsHtml(v) {
+  return list(v).slice(0, 14).map(t => { const s = agentSlug(t.replace(/,?\s*(ia|iowa|ne|nebraska)$/i, '')); return /acreage/i.test(t) ? '<a href="/acreages/">Acreages</a>' : COMM.has(s) ? `<a href="/communities/${s}/">${esc(t)}</a>` : `<span>${esc(t)}</span>`; }).join('');
+}
+// What one field looks like in one spot on the page: returns {html} or {text}, plus href for links. null = leave the original.
+function fieldOut(k, v, el) {
+  const tpl = el.getAttribute('data-tpl') || '{}';
+  if (k === 'phone') { const d = digits(v); if (d.length !== 10) return null; return { text: tpl.replace('{}', fmtPhone(d)), href: 'tel:+1' + d }; }
+  if (k === 'email') { const e = v.trim().toLowerCase(); if (!/^[a-z0-9._+-]+@jleadersrealty\.org$/.test(e)) return null; return { text: e, href: 'mailto:' + e }; }
+  if (k === 'since_year') { if (!/^([A-Z][a-z]{2} )?(19|20)\d\d$/.test(v.trim())) return null; return { text: tpl.replace('{}', v.trim()) }; }
+  if (k === 'specialties' || k === 'languages') return { text: list(v).slice(0, 12).join(' · ') };
+  if (el.getAttribute('data-f-html') === 'promise') { const [a, ...b] = v.split('|'); if (!b.length) return null; return { html: `<h3>${esc(a.trim())}</h3><p>${esc(b.join('|').trim())}</p>` }; }
+  return { text: tpl.replace('{}', v) };
+}
+function licenseLine(text, f) {
+  let t = text;
+  if (f.license_ia) t = /IA\s+[A-Z0-9]+/.test(t) ? t.replace(/IA\s+[A-Z0-9]+/, 'IA ' + f.license_ia) : 'IA ' + f.license_ia + (t.trim() ? ' · ' + t.trim() : '');
+  if (f.license_ne) t = /NE\s+[A-Z0-9]+/.test(t) ? t.replace(/NE\s+[A-Z0-9]+/, 'NE ' + f.license_ne) : (t.trim() ? t.trim() + ' · ' : '') + 'NE ' + f.license_ne;
+  return t;
+}
+// Google's hidden profile info (schema): keep it matching what the page shows.
+function fixSchema(json, fieldsFor) {
+  try {
+    const data = JSON.parse(json);
+    const walk = o => {
+      if (Array.isArray(o)) return o.forEach(walk);
+      if (!o || typeof o !== 'object') return;
+      const types = [].concat(o['@type'] || []);
+      if (types.includes('Person') && o.name) {
+        const f = fieldsFor(agentSlug(o.name));
+        if (f) {
+          const d = digits(f.phone); if (d.length === 10) o.telephone = '+1-' + d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+          if (/^[a-z0-9._+-]+@jleadersrealty\.org$/i.test(f.email || '')) o.email = f.email.toLowerCase();
+          if (f.title) o.jobTitle = f.title.split('·')[0].trim();
+          if (f.name) o.name = f.name;
+          if (f.headshot) o.image = f.headshot;
+          if (f.bio) o.description = f.bio;
+          if (f.towns) o.areaServed = list(f.towns).filter(t => !/acreage/i.test(t)).map(t => ({ '@type': 'City', name: t }));
+          if (f.specialties) o.knowsAbout = list(f.specialties);
+          if (f.languages) o.knowsLanguage = list(f.languages);
+        }
+      }
+      Object.values(o).forEach(walk);
+    };
+    walk(data); return JSON.stringify(data);
+  } catch (e) { return null; }
+}
+// Stats tab (published CSV of the same sheet). Agent | Closed sides | Volume | Period | Updated | Notes
+const STATS_CSV = SHEET_CSV.replace(/gid=\d+/, 'gid=2');
+async function statRows() {
+  try {
+    const r = await fetch(STATS_CSV, { cf: { cacheTtl: 300, cacheEverything: true } });
+    if (!r.ok) return {};
+    const t = await r.text(); if (/<html/i.test(t.slice(0, 200))) return {};
+    const out = {};
+    for (const x of parseCSV(t).slice(1)) {
+      const n = parseInt(String(x[1] || '').replace(/[^\d]/g, ''), 10), v = parseFloat(String(x[2] || '').replace(/[^\d.]/g, ''));
+      if (x[0] && n > 0) out[agentSlug(x[0])] = { sales: n, volume: v > 0 ? v : 0, period: (x[3] || '').trim() };
+    }
+    return out;
+  } catch (e) { return {}; }
+}
+function volumeHtml(v) {
+  const m = v >= 1e6, n = m ? (v / 1e6).toFixed(1) : Math.round(v / 1e3), dec = m ? 1 : 0;
+  return `<span class="u" style="margin:0 2px 0 0">$</span><span class="count" data-to="${n}" data-dec="${dec}">${n}</span><span class="u">${m ? 'M' : 'K'}</span>`;
+}
+// Swap every marked spot (data-f) on a page. pageSlug = the agent whose page this is ('' on other pages).
+function applyFields(rw, fieldsFor, pageSlug, stats) {
+  const who = el => { const a = el.getAttribute('data-agent'); return a ? agentSlug(a) : pageSlug; };
+  rw = rw.on('[data-f]', {
+    element(el) {
+      const slug = who(el); if (!slug) return;
+      const f = fieldsFor(slug); if (!f) return;
+      const k = el.getAttribute('data-f');
+      if (k === 'license_line') return;
+      if (k === 'headshot') { if (f.headshot) { const o = el.getAttribute('src') || ''; el.setAttribute('src', f.headshot); el.setAttribute('referrerpolicy', 'no-referrer'); if (o) el.setAttribute('onerror', "this.onerror=null;this.src='" + o.replace(/'/g, '') + "'"); } return; }
+      const v = f[k]; if (!v) return;
+      const out = fieldOut(k, v, el); if (!out) return;
+      if (out.href && el.tagName === 'a') el.setAttribute('href', out.href);
+      if (out.html) el.setInnerContent(out.html, { html: true });
+      else if (out.href && el.tagName !== 'a') el.setInnerContent(`<a href="${esc(out.href)}">${esc(out.text)}</a>`, { html: true });
+      else el.setInnerContent(out.text);
+      el.removeAttribute('hidden');
+    }
+  }).on('[data-f-row]', { element(el) { const f = fieldsFor(who(el)); if (f && f[el.getAttribute('data-f-row')]) el.removeAttribute('hidden'); } });
+  let lic = '';
+  rw = rw.on('[data-f="license_line"]', {
+    text(t) { lic += t.text; if (t.lastInTextNode) { const el_f = fieldsFor(curLic); t.replace(el_f && (el_f.license_ia || el_f.license_ne) ? esc(licenseLine(lic, el_f)) : lic, { html: true }); lic = ''; } else t.remove(); },
+    element(el) { curLic = who(el); }
+  });
+  let curLic = '', ld = '';
+  rw = rw.on('script[type="application/ld+json"]', {
+    text(t) { ld += t.text; if (t.lastInTextNode) { t.replace(fixSchema(ld, fieldsFor) || ld, { html: true }); ld = ''; } else t.remove(); }
+  });
+  if (pageSlug) {
+    const f = fieldsFor(pageSlug) || {}, st = stats[pageSlug];
+    if (f.page_title) rw = rw.on('title', { element(el) { el.setInnerContent(f.page_title.slice(0, 120)); } });
+    if (f.page_description) rw = rw.on('meta[name="description"]', { element(el) { el.setAttribute('content', f.page_description.slice(0, 300)); } });
+    if (f.bio) rw = rw.on('meta[property="og:description"]', { element(el) { el.setAttribute('content', f.bio.slice(0, 300)); } });
+    if (f.towns) rw = rw.on('#towns .towns2', { element(el) { el.setInnerContent(townsHtml(f.towns), { html: true }); } });
+    if (f.headshot) rw = rw.on('.aport img', { element(el) { const o = el.getAttribute('src') || ''; el.setAttribute('src', f.headshot); el.setAttribute('referrerpolicy', 'no-referrer'); if (o) el.setAttribute('onerror', "this.onerror=null;this.src='" + o.replace(/'/g, '') + "'"); } });
+    if (st) {
+      rw = rw.on('[data-stat="sales"] .count', { element(el) { el.setAttribute('data-to', String(st.sales)); el.setInnerContent(String(st.sales)); } });
+      if (st.volume) rw = rw.on('[data-stat="volume"] .num', { element(el) { el.setInnerContent(volumeHtml(st.volume), { html: true }); } });
+      if (st.period) rw = rw.on('[data-stat="sales"] .note', { element(el) { el.setInnerContent(st.period); } });
+    }
+  }
+  return rw;
 }
 // YouTube channel feeds (public RSS, no key): agents' newest uploads + town guides
 const CHANNELS = {"Jamie Leaders": "UCU0lVY1ylYaoj6XO1aNbakQ"};
@@ -125,14 +247,16 @@ export default {
           const extra = feed.slice(0, Math.max(0, 6 - pinned.length)).map(vidCard).join('');
           live.videos = (live.videos || '') + extra; return (cache[n] = live);
         };
-        const basics = agentBasics(rows, (p.split('/')[2] || ''));
-        if (basics.photo) rw = rw.on('.aport img', { element(el) { const orig = el.getAttribute('src') || ''; el.setAttribute('src', basics.photo); el.setAttribute('referrerpolicy', 'no-referrer'); if (orig) el.setAttribute('onerror', "this.onerror=null;this.src='" + orig.replace(/'/g, '') + "'"); } });
-        if (basics.bio) rw = rw.on('.ahero p.bio', { element(el) { el.setInnerContent(basics.bio, { html: true }); } });
-        if (basics.towns) rw = rw.on('#towns .towns2', { element(el) { el.setInnerContent(basics.towns, { html: true }); } });
+        const slug = (p.split('/')[2] || ''); const stats = await statRows(); const fc = {};
+        rw = applyFields(rw, sl => (fc[sl] = fc[sl] || agentFields(rows, sl)), slug, stats);
         rw = rw.on('[data-live]', { element(el) { const v = get(el.getAttribute('data-agent') || '')[el.getAttribute('data-live')]; if (v) el.setInnerContent(v, { html: true }); } })
                .on('[data-live-sec]', { element(el) { if (get(el.getAttribute('data-agent') || '')[el.getAttribute('data-live-sec')]) el.removeAttribute('hidden'); } });
         const out = rw.transform(res); const h = new Headers(out.headers); h.set('cache-control', 'public, max-age=60');
         return new Response(out.body, { status: out.status, headers: h });
+      }
+      if (p === '/' || p === '/index.html') {
+        const rows = await liveRows(); const fc = {};
+        if (rows.length) rw = applyFields(rw, sl => (fc[sl] = fc[sl] || agentFields(rows, sl)), '', {});
       }
       return rw.transform(res);
     }

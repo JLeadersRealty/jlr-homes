@@ -589,25 +589,28 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
   </div>
 </header>
 <section class="ahero" id="top"><div class="wrap">
-  <div class="aport rv"><img src="/img/e2e352ba302f.jpg" alt="Harlie Leaders, REALTOR® at J. Leaders Realty"><span class="since">Since 2025</span></div>
+  <div class="aport rv"><img src="/img/e2e352ba302f.jpg" alt="Harlie Leaders, REALTOR® at J. Leaders Realty"><span class="since" data-f="since_year" data-tpl="Since {}">Since 2025</span></div>
   <div>
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/#team">Our Team</a><span>/</span>Harlie Leaders</nav>
     <div class="label"><span class="dot"></span>J. Leaders Realty</div>
-    <h1>Harlie Leaders</h1>
-    <div class="role">REALTOR® · Minden, Iowa</div>
-    <p class="bio">Harlie grew up in Minden tagging along to showings. She runs J. Leaders Realty's social media and listing videos, so her sellers get a real campaign and her buyers get an agent who texts back fast.</p>
-    <div class="acts"><a class="btn light" href="tel:+15317772241">Call or text 531.777.2241</a><button type="button" class="btn ghost" data-modal="ask" data-home="Message for Harlie">Send Harlie a message</button></div>
+    <h1 data-f="name">Harlie Leaders</h1>
+    <div class="role" data-f="title">REALTOR® · Minden, Iowa</div>
+    <p class="bio" data-f="bio">Harlie grew up in Minden tagging along to showings. She runs J. Leaders Realty's social media and listing videos, so her sellers get a real campaign and her buyers get an agent who texts back fast.</p>
+    <div class="acts"><a class="btn light" href="tel:+15317772241" data-f="phone" data-tpl="Call or text {}">Call or text 531.777.2241</a><button type="button" class="btn ghost" data-modal="ask" data-home="Message for Harlie" data-f="cta_message">Send Harlie a message</button></div>
     <div class="asoc" data-live="socials" data-agent="Harlie Leaders"></div><dl class="alines">
-      <div><dt>Phone</dt><dd><a href="tel:+15317772241">531.777.2241</a></dd></div>
-      <div><dt>Email</dt><dd><a href="mailto:harlie@jleadersrealty.org">harlie@jleadersrealty.org</a></dd></div>
-      <div><dt>Licensed</dt><dd>IA S74585000</dd></div>
+      <div><dt>Phone</dt><dd><a data-f="phone" href="tel:+15317772241">531.777.2241</a></dd></div>
+      <div><dt>Email</dt><dd><a data-f="email" href="mailto:harlie@jleadersrealty.org">harlie@jleadersrealty.org</a></dd></div>
+      <div><dt>Licensed</dt><dd><span data-f="license_ia" data-tpl="IA {}">IA S74585000</span><span data-f="license_ne" data-tpl="NE {}" style="display:block" hidden></span></dd></div>
+      <div data-f-row="designations" hidden><dt>Designation</dt><dd data-f="designations"></dd></div>
+      <div data-f-row="specialties" hidden><dt>Specialties</dt><dd data-f="specialties"></dd></div>
+      <div data-f-row="languages" hidden><dt>Languages</dt><dd data-f="languages"></dd></div>
     </dl>
   </div>
 </div></section>
 <section class="proof" aria-label="Harlie's track record"><div class="marquee" aria-hidden="true"><div class="track"><span>Minden native<i>&#9679;</i></span><span>Runs JLR social media &amp; listing videos<i>&#9679;</i></span><span>Licensed in Iowa<i>&#9679;</i></span><span>Minden native<i>&#9679;</i></span><span>Runs JLR social media &amp; listing videos<i>&#9679;</i></span><span>Licensed in Iowa<i>&#9679;</i></span></div></div></section>
 <section class="band" id="towns"><div class="wrap">
   <div class="label rv"><span class="dot"></span>Where Harlie Works</div>
-  <h2 class="rv" style="margin:14px 0 18px">Minden and the small towns of Pottawattamie County</h2>
+  <h2 class="rv" data-f="towns_headline" style="margin:14px 0 18px">Minden and the small towns of Pottawattamie County</h2>
   <div class="towns2 rv"><a href="/communities/minden/">Minden</a><a href="/communities/neola/">Neola</a><a href="/communities/avoca/">Avoca</a><a href="/communities/shelby/">Shelby</a><a href="/communities/council-bluffs/">Council Bluffs</a></div>
 </div></section>
 
@@ -627,16 +630,16 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
   <div class="label rv"><span class="dot"></span>Working With Harlie</div>
   <h2 class="rv" style="margin:14px 0 36px">What every client gets</h2>
   <div class="living">
-    <div class="rv"><h3>A real marketing campaign</h3><p>Every listing gets an intentional campaign, its own property website, and drone and twilight video, whatever the price.</p></div>
-    <div class="rv"><h3>Real numbers up front</h3><p>A hand-built pricing plan and seller net sheet from actual comps, so you know what you'll walk away with.</p></div>
-    <div class="rv"><h3>A whole team behind you</h3><p>Harlie works with the full J. Leaders Realty team and broker Jamie Leaders, licensed in Iowa and Nebraska.</p></div>
+    <div class="rv" data-f="promise_1" data-f-html="promise"><h3>A real marketing campaign</h3><p>Every listing gets an intentional campaign, its own property website, and drone and twilight video, whatever the price.</p></div>
+    <div class="rv" data-f="promise_2" data-f-html="promise"><h3>Real numbers up front</h3><p>A hand-built pricing plan and seller net sheet from actual comps, so you know what you'll walk away with.</p></div>
+    <div class="rv" data-f="promise_3" data-f-html="promise"><h3>A whole team behind you</h3><p>Harlie works with the full J. Leaders Realty team and broker Jamie Leaders, licensed in Iowa and Nebraska.</p></div>
   </div>
 </div></section>
 <section class="band stoneband" id="value"><div class="wrap tools">
   <div class="tool rv">
     <div class="label"><span class="dot"></span>Selling?</div>
     <h3>What's your home worth?</h3>
-    <p class="d">Get a quick estimate, and Harlie will follow up with a real pricing plan built from local sales.</p>
+    <p class="d" data-f="value_text">Get a quick estimate, and Harlie will follow up with a real pricing plan built from local sales.</p>
     <form id="valForm" novalidate style="display:grid;gap:12px">
       <div class="field"><label for="addr">Property address</label><input id="addr" placeholder="Street, city, state" autocomplete="street-address"></div>
       <button class="btn" type="submit">Get my home value</button>
@@ -646,9 +649,9 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
   <div class="tool rv" style="background:var(--ink);color:#fff;border:0">
     <div class="label" style="color:rgba(255,255,255,.7)"><span class="dot"></span>Talk to Harlie</div>
     <h3>Buying or selling?</h3>
-    <p class="d" style="color:rgba(255,255,255,.75)">Send Harlie a note and you'll get a real answer from a real person, usually the same day.</p>
+    <p class="d" data-f="talk_text" style="color:rgba(255,255,255,.75)">Send Harlie a note and you'll get a real answer from a real person, usually the same day.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto">
-      <a class="btn light" href="tel:+15317772241">Call 531.777.2241</a>
+      <a class="btn light" href="tel:+15317772241" data-f="phone" data-tpl="Call {}">Call 531.777.2241</a>
       <button type="button" class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.6)" data-modal="ask" data-home="Message for Harlie">Send a message</button>
     </div>
   </div>
