@@ -11,10 +11,8 @@
       "name": "RENTCAST_API_KEY"
     }
   ],
-  "patch_success": false,
-  "patch_errors": [
-    "10089 You need to enable Analytics Engine. Head to the Cloudflare Dashboard to enable: https://dash.cloudflare.com/f66193d08a12dd0421635aac4664a34a/workers/analytics-engine"
-  ],
+  "patch_success": true,
+  "patch_errors": [],
   "bindings_after": [
     {
       "type": "secret_text",
@@ -23,8 +21,12 @@
     {
       "type": "secret_text",
       "name": "RENTCAST_API_KEY"
+    },
+    {
+      "type": "analytics_engine",
+      "name": "TRAFFIC"
     }
   ],
-  "query_test": "Analytics query failed: 403 (token needs Account Analytics: Read)",
-  "ran": "2026-12-11T23:26:08.101178Z"
+  "query_test": "Analytics query: OK",
+  "ran": "2026-12-11T23:36:57.956822Z"
 }
