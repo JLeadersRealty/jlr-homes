@@ -83,7 +83,7 @@ const digits = v => String(v || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, 
 const fmtPhone = d => d.slice(0, 3) + '.' + d.slice(3, 6) + '.' + d.slice(6);
 const list = v => String(v || '').split(/[,;\n]+/).map(t => t.trim()).filter(Boolean);
 function townsHtml(v) {
-  return list(v).slice(0, 14).map(t => { const s = agentSlug(t.replace(/,?\s*(ia|iowa|ne|nebraska)$/i, '')); return /acreage/i.test(t) ? '<a href="/acreages/">Acreages</a>' : COMM.has(s) ? `<a href="/communities/${s}/">${esc(t)}</a>` : `<span>${esc(t)}</span>`; }).join('');
+  return list(v).slice(0, 14).map(t => { let s = agentSlug(t.replace(/(,\s*|\s+)(ia|iowa|ne|nebraska)$/i, '')); if (s === 'omaha') s = 'omaha-metro'; return /acreage/i.test(t) ? '<a href="/acreages/">Acreages</a>' : COMM.has(s) ? `<a href="/communities/${s}/">${esc(t)}</a>` : `<span>${esc(t)}</span>`; }).join('');
 }
 // What one field looks like in one spot on the page: returns {html} or {text}, plus href for links. null = leave the original.
 function fieldOut(k, v, el) {
