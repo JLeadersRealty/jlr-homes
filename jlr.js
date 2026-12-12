@@ -332,6 +332,7 @@
     var css = document.createElement('style');
     css.textContent = '.jlr-tour{position:fixed;inset:0;z-index:100;background:rgba(5,10,16,.94);display:flex;align-items:center;justify-content:center;padding:16px}' +
       '.jlr-tour[hidden]{display:none}.jlr-tour .box{position:relative;width:min(1100px,100%,calc((100vh - 90px) * 16 / 9));aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden}' +
+      '.jlr-tour .box.tall{aspect-ratio:9/16;width:min(420px,100%,calc((100vh - 90px) * 9 / 16))}' +
       '.jlr-tour iframe{position:absolute;inset:0;width:100%;height:100%;border:0}' +
       '.jlr-tour .x{position:absolute;top:max(12px,env(safe-area-inset-top));right:14px;background:none;border:0;color:#fff;font:300 40px/1 Inter,Arial,sans-serif;cursor:pointer;padding:6px 10px}' +
       '.jlr-tour .x:focus-visible{outline:2px solid #D4A017}';
@@ -348,6 +349,7 @@
       a.addEventListener('click', function (e) {
         e.preventDefault(); last = a;
         var src = f.src + (f.src.indexOf('?') < 0 ? '?' : '&') + 'autoplay=1&rel=0&playsinline=1';
+        box.classList.toggle('tall', f.offsetHeight > f.offsetWidth);   // YouTube Shorts / vertical tours
         box.innerHTML = '<iframe src="' + src + '" title="' + (f.title || 'Video tour') + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
         m.hidden = false; document.documentElement.style.overflow = 'hidden'; m.querySelector('.x').focus();
         track('video_play', { piece: 'hero-button' });

@@ -53,7 +53,7 @@ def video_html(url):
     if not m: return ""
     vid, short = m.group(1), "/shorts/" in url
     box = "aspect-ratio:9/16;max-width:360px;margin:0 auto" if short else "aspect-ratio:16/9;max-width:960px;margin:0 auto"
-    return ('<section class="wrap" style="padding-top:20px"><span class="eyebrow">The Tour</span><h2>See it moving.</h2>'
+    return ('<section class="wrap" id="jlrl-tour" style="padding-top:20px"><span class="eyebrow">The Tour</span><h2>See it moving.</h2>'
             f'<div style="{box};position:relative;border-radius:6px;overflow:hidden">'
             f'<iframe src="https://www.youtube-nocookie.com/embed/{vid}" title="Video tour" loading="lazy" '
             'style="position:absolute;inset:0;width:100%;height:100%;border:0" '
