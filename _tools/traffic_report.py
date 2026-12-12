@@ -20,6 +20,8 @@ TOKEN, ACCT = os.environ.get("CF_TOKEN", ""), os.environ.get("CF_ACCOUNT", "")
 RESEND, TO = os.environ.get("RESEND_API_KEY", ""), os.environ.get("TRAFFIC_REPORT_TO", "")
 FUB = os.environ.get("FUB_API_KEY", "")
 TEST_ONLY = os.environ.get("TRAFFIC_TEST_ONLY") == "1"
+# A push to _tools/traffic-run.txt containing the word "preview" sends agent copies to Jamie instead of the agents.
+PREVIEW = os.environ.get("GITHUB_EVENT_NAME") == "push" and "preview" in open(os.path.join(ROOT, "_tools", "traffic-run.txt")).read().lower()
 
 STATES = {"Alabama": "AL", "Alaska": "AK", "Arizona": "AZ", "Arkansas": "AR", "California": "CA", "Colorado": "CO",
           "Connecticut": "CT", "Delaware": "DE", "District of Columbia": "DC", "Florida": "FL", "Georgia": "GA",
@@ -173,8 +175,11 @@ Bots are filtered out. Totals only, nothing about who visited.</p>
         to = emails.get(name)
         if not to or to.lower() == TO.lower():
             continue
+        subject, dest = f"JLR listing traffic · {today}", to
+        if PREVIEW:   # test run: send each agent's copy to Jamie only, labeled with who it would go to
+            subject, dest = f"[Preview: would go to {name.title()}] " + subject, TO
         try:
-            send(f"JLR listing traffic · {today}", page("".join(blocks)), to); n += 1
+            send(subject, page("".join(blocks)), dest); n += 1
         except Exception as e:
             print("Agent copy failed:", type(e).__name__)
     print(f"Report sent ({len(live)} listing sites, {n} agent copies).")
