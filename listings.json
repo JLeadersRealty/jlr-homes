@@ -1,5 +1,23 @@
 [
   {
+    "slug": "10702-woodland",
+    "status": "active",
+    "address": "10702 Woodland Trl",
+    "city": "Council Bluffs, IA",
+    "price": "$649,900",
+    "beds": 4,
+    "baths": "3.5",
+    "sqft": "3,364",
+    "tagline": "Five wooded acres, 10 minutes from Target.",
+    "photo": "https://homes.jleadersrealty.org/10702-woodland/photos/04.jpg",
+    "agent": "Jamie Leaders",
+    "added": "2026-12-11",
+    "home": {
+      "alt": "10702 Woodland Trl, a brick ranch on 5.11 wooded acres in Council Bluffs, Iowa",
+      "specs": "4 beds · 3.5 baths · 3,364 sq ft · 5.11 acres"
+    }
+  },
+  {
     "slug": "983-oak",
     "status": "active",
     "address": "983 Oak Rd",
