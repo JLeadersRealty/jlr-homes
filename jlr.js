@@ -101,7 +101,7 @@
   addEventListener('blur', function () {                     // YouTube/Vimeo tours are iframes: a tap into one moves focus to it
     setTimeout(function () {
       var f = document.activeElement;
-      if (f && f.tagName === 'IFRAME' && /youtube|vimeo/.test(f.src)) track('video_play', {});
+      if (f && f.tagName === 'IFRAME' && /youtube|vimeo/.test(f.src)) { if (!f.closest('.jlr-tour')) track('video_play', {}); }
       else if (f && f.tagName === 'IFRAME' && /maps/.test(f.src)) track('directions', {});
     }, 0);
   });
@@ -323,5 +323,38 @@
       });
     });
   }
+  /* ---------- "Watch the Video Tour" button: plays the full tour full-screen over the page ----------
+     Any link with data-tour opens the page's YouTube/Vimeo tour in a pop-up player. No tour on the page = the button hides itself. */
+  function initTour() {
+    var links = document.querySelectorAll('[data-tour]'); if (!links.length) return;
+    var f = document.querySelector('iframe[src*="youtube"],iframe[src*="vimeo"]');
+    if (!f) { links.forEach(function (a) { a.hidden = true; a.style.display = 'none'; }); return; }
+    var css = document.createElement('style');
+    css.textContent = '.jlr-tour{position:fixed;inset:0;z-index:100;background:rgba(5,10,16,.94);display:flex;align-items:center;justify-content:center;padding:16px}' +
+      '.jlr-tour[hidden]{display:none}.jlr-tour .box{position:relative;width:min(1100px,100%,calc((100vh - 90px) * 16 / 9));aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden}' +
+      '.jlr-tour iframe{position:absolute;inset:0;width:100%;height:100%;border:0}' +
+      '.jlr-tour .x{position:absolute;top:max(12px,env(safe-area-inset-top));right:14px;background:none;border:0;color:#fff;font:300 40px/1 Inter,Arial,sans-serif;cursor:pointer;padding:6px 10px}' +
+      '.jlr-tour .x:focus-visible{outline:2px solid #D4A017}';
+    document.head.appendChild(css);
+    var m = document.createElement('div'); m.className = 'jlr-tour'; m.hidden = true;
+    m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Video tour');
+    m.innerHTML = '<button class="x" aria-label="Close the video">&times;</button><div class="box"></div>';
+    document.body.appendChild(m);
+    var box = m.querySelector('.box'), last = null;
+    function close() { m.hidden = true; box.innerHTML = ''; document.documentElement.style.overflow = ''; if (last) last.focus(); }
+    m.addEventListener('click', function (e) { if (e.target === m || e.target.classList.contains('x')) close(); });
+    addEventListener('keydown', function (e) { if (e.key === 'Escape' && !m.hidden) close(); });
+    links.forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault(); last = a;
+        var src = f.src + (f.src.indexOf('?') < 0 ? '?' : '&') + 'autoplay=1&rel=0&playsinline=1';
+        box.innerHTML = '<iframe src="' + src + '" title="' + (f.title || 'Video tour') + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+        m.hidden = false; document.documentElement.style.overflow = 'hidden'; m.querySelector('.x').focus();
+        track('video_play', { piece: 'hero-button' });
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initTour); else initTour();
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initForms); else initForms();
 })();
