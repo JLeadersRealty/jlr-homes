@@ -173,7 +173,7 @@ Bots are filtered out. Totals only, nothing about who visited.</p>
         by_agent.setdefault(L.get("agent", "").strip().lower(), []).append(block[L["slug"]])
     for name, blocks in by_agent.items():
         to = emails.get(name)
-        if not to or to.lower() == TO.lower():
+        if not to or to.lower() == TO.lower() or name == os.environ.get("TRAFFIC_OWNER_NAME", "jamie leaders"):  # Jamie already gets the full report
             continue
         subject, dest = f"JLR listing traffic · {today}", to
         if PREVIEW:   # test run: send each agent's copy to Jamie only, labeled with who it would go to
