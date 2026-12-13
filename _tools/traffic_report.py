@@ -40,7 +40,7 @@ SOURCES = {"facebook": "Facebook", "instagram": "Instagram", "google": "Google",
            "qr-sign": "QR: yard sign", "qr-window": "QR: window sign", "qr-flyer": "QR: flyer", "qr-postcard": "QR: postcard",
            "qr-card": "QR: property card", "qr-openhouse": "QR: open house flyer", "qr-brochure": "QR: brochure"}
 ACTIONS = [("engaged_30s", "Stayed 30+ seconds"), ("scrolled_all", "Scrolled the whole page"),
-           ("video_play", "Played the video tour"), ("photo_open", "Opened a photo"), ("directions", "Used the map"),
+           ("video_play", "Played the video tour"), ("photo_open", "Looked through the photos"), ("directions", "Used the map"),
            ("click_call", "Tapped Call"), ("click_text", "Tapped Text"), ("click_email", "Tapped Email"),
            ("generate_lead", "Sent a form (showing, alerts, etc.)")]
 

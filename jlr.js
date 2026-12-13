@@ -95,6 +95,18 @@
     else if (/maps\.(google|apple)\.com|goo\.gl\/maps|maps\.app/.test(h)) track('directions', {});
     else if (/\.(jpe?g|png|webp)(\?|$)/i.test(h)) track('photo_open', {});
   });
+  /* Photo gallery: the listing photos are a swipe strip, not links, so count a visitor as "looked through the photos"
+     once they swipe past the first photo or tap one. Counted once per visit. */
+  var galSeen = false;
+  function galOpen() { if (!galSeen) { galSeen = true; track('photo_open', {}); } }
+  document.addEventListener('scroll', function (e) {
+    if (galSeen) return;
+    var g = e.target; if (!g || !g.classList || !g.classList.contains('gal')) return;
+    var f = g.querySelector('figure'); if (f && g.scrollLeft > f.offsetWidth * 0.5) galOpen();
+  }, true);
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.tagName === 'IMG' && e.target.closest && e.target.closest('.gal')) galOpen();
+  });
   document.addEventListener('play', function (e) {          // tour/walkthrough videos (not the scroll-driven hero clip)
     if (e.target && e.target.tagName === 'VIDEO' && e.target.id !== 'jlrlHeroVid') track('video_play', {});
   }, true);
