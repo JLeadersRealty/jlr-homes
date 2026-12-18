@@ -1,5 +1,23 @@
 [
   {
+    "slug": "1316-avenue-b",
+    "status": "active",
+    "address": "1316 Avenue B",
+    "city": "Council Bluffs, IA",
+    "price": "$133,000",
+    "beds": 3,
+    "baths": "2",
+    "sqft": "1,894",
+    "tagline": "1900 bones. Newer finishes.",
+    "photo": "https://homes.jleadersrealty.org/1316-avenue-b/photos/01.jpg",
+    "agent": "Harlie Leaders",
+    "added": "2026-12-17",
+    "home": {
+      "alt": "1316 Avenue B, a 1900 1.5-story home with a covered front porch on a double lot in Council Bluffs, Iowa",
+      "specs": "3 beds · 2 baths · 1,894 sq ft · double lot"
+    }
+  },
+  {
     "slug": "10702-woodland",
     "status": "active",
     "address": "10702 Woodland Trl",
