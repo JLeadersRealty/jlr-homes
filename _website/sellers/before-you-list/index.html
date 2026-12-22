@@ -361,7 +361,7 @@ footer .legal{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.12);paddin
     if(phone&&!(digits(phone).length===10||(digits(phone).length===11&&digits(phone)[0]==='1'))){err.textContent='That phone number looks short. Double-check it or leave it blank.';err.hidden=false;return;}
     if(phone&&!ok){err.textContent='Check the box so we can text you, or leave the phone blank.';err.hidden=false;return;}
     var extra=[].map.call(f.querySelectorAll('[data-q]'),function(el){return el.getAttribute('data-q')+': '+(el.value||'-');}).join(' · ');
-    var q=new URLSearchParams(location.search),utm={};['utm_source','utm_medium','utm_campaign'].forEach(function(k){if(q.get(k))utm[k]=q.get(k);});
+    var q=new URLSearchParams(location.search),utm={};['utm_source','utm_medium','utm_campaign'].forEach(function(k){if(q.get(k))utm[k]=q.get(k);});if(window.JLR_utm)utm=window.JLR_utm();
     var data={form:'question',name:name,email:email,phone:phone,sms_consent:(phone&&ok)?'yes':'',
       tags:['Guide: '+LABEL,'Lead Magnet'],
       message:LABEL+' guide request. '+extra+' · From the JLR website ('+G+'). '+location.href,

@@ -10,13 +10,32 @@
   function validPhone(s) { var d = digits(s); return d.length === 10 || (d.length === 11 && d[0] === '1'); }
   function validEmail(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s || '').trim()); }
   function money(n) { return '$' + Number(n).toLocaleString('en-US'); }
+  // Where this visitor came from. Google Ads clicks arrive with Google's own IDs (gclid, gad_campaignid) instead of
+  // utm labels, so we read those too and remember an ad click for 90 days on both jleadersrealty.org and homes.*.
+  // The jlr-leads Worker turns this into the "Google Ads" tag + campaign name in Follow Up Boss.
+  function adClick() {
+    var q = new URLSearchParams(location.search), a = null;
+    try {
+      var id = q.get('gclid') || q.get('gbraid') || q.get('wbraid') || '', paid = q.get('utm_source') === 'google' && /^(cpc|ppc|paid)$/i.test(q.get('utm_medium') || '');
+      if (id || q.get('gad_campaignid') || paid) {
+        a = { c: (q.get('gad_campaignid') || '').replace(/\D/g, '').slice(0, 20), n: (q.get('utm_campaign') || '').replace(/[^\w .-]/g, '').slice(0, 60), g: id.replace(/[^\w-]/g, '').slice(0, 200), d: new Date().toLocaleDateString('en-CA') };
+        document.cookie = 'jlr_gad=' + encodeURIComponent(JSON.stringify(a)) + ';max-age=7776000;path=/;SameSite=Lax' + (/(^|\.)jleadersrealty\.org$/.test(location.hostname) ? ';domain=.jleadersrealty.org;Secure' : '');
+        return a;
+      }
+      var m = document.cookie.match(/(?:^|; )jlr_gad=([^;]+)/);
+      if (m) a = JSON.parse(decodeURIComponent(m[1]));
+    } catch (e) {}
+    return a;
+  }
   function utm() {
     var q = new URLSearchParams(location.search), o = {};
     ['utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) { if (q.get(k)) o[k] = q.get(k); });
     try { if (Object.keys(o).length) sessionStorage.setItem('jlr_utm', JSON.stringify(o)); else o = JSON.parse(sessionStorage.getItem('jlr_utm') || '{}'); } catch (e) {}
+    var a = adClick(); if (a) o.google_ad = a;
     return o;
   }
   utm();
+  window.JLR_utm = utm;
   // JLR Go: links an agent shares carry ?agent=their-page-slug. Remember it for 30 days so
   // that visitor's leads from ANY page go to the agent who shared the link (agent pages still
   // route to their own agent). Name + FUB id are read from the agent's page, so nothing to maintain.

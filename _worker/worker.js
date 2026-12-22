@@ -17,6 +17,24 @@ function isJunkPhone(v) {
   if (/^(\d)\1{9}$/.test(d) || d === "1234567890") return true;
   return false;
 }
+// Google Ads campaign numbers -> names. New campaigns show as "Campaign 123..." until added here.
+// The acreage campaign is Performance Max: its links carry a second ID that isn't shown in Google Ads.
+const GOOGLE_CAMPAIGNS = {
+  24152249924: "Rural Iowa Acreage Experts",
+  24180727571: "Rural Iowa Acreage Experts",
+  24629917339: "10702 Woodland Trl",
+  24642882869: "1316 Avenue B",
+};
+function googleAd(I) {
+  const a = I && I.google_ad;
+  if (!a || typeof a !== "object") return null;
+  const id = String(a.c || "").replace(/\D/g, "").slice(0, 20),
+    label = String(a.n || "").replace(/[^\w .-]/g, "").slice(0, 60);
+  return {
+    name: GOOGLE_CAMPAIGNS[id] || label || (id ? "Campaign " + id : "Unknown campaign"),
+    date: /^\d{4}-\d\d-\d\d$/.test(a.d) ? a.d : "",
+  };
+}
 function isRural(s) {
   const addr = String(s.property_address || "").trim(),
     ia = String(s.property_state || "IA").toUpperCase() === "IA";
@@ -256,11 +274,13 @@ var P = {
         ? ` Texting: OPTED IN via website checkbox ${new Date().toISOString().slice(0, 10)} on ${e(s.page)}.`
         : " Texting: no text consent. Call or email only.",
       I = s.utm || {},
+      ad = googleAd(I),
+      adLine = ad ? ` Came from a Google ad: ${ad.name}${ad.date ? " (clicked " + ad.date + ")" : ""}.` : "",
       R = {
         source: e(a.source) || j,
         system: "JLR Listing Websites",
         type: d.type,
-        message: d.msg + smsLine,
+        message: d.msg + smsLine + adLine,
         description: `${d.label} from ${e(s.page)}${I.utm_source ? ` (via ${e(I.utm_source)}/${e(I.utm_medium)})` : ""}`,
         pageUrl: e(s.page),
         person: {
@@ -273,12 +293,14 @@ var P = {
             e(a.slug),
             d.label,
             smsOk ? "SMS Opt-In" : "No SMS Consent",
+            ad && "Google Ads",
+            ad && "Google Ad: " + ad.name,
           ].filter(Boolean),
         },
         campaign: {
-          source: e(I.utm_source),
-          medium: e(I.utm_medium),
-          campaign: e(I.utm_campaign),
+          source: e(I.utm_source) || (ad ? "google" : ""),
+          medium: e(I.utm_medium) || (ad ? "cpc" : ""),
+          campaign: e(I.utm_campaign) || (ad ? ad.name : ""),
         },
       };
     d.type === "Property Inquiry"
@@ -298,7 +320,7 @@ var P = {
           code: e(s.property_zip),
         }),
         t && (R.property.price = t.price));
-    if (isTest) return i(200, { ok: !0, estimate: t, test: !0 });
+    if (isTest) return i(200, { ok: !0, estimate: t, test: !0, tags: R.person.tags, campaign: R.campaign, message: R.message });
     const _ = {
         Authorization: "Basic " + btoa(b.FUB_API_KEY + ":"),
         "Content-Type": "application/json",
