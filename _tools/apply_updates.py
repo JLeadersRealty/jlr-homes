@@ -3,7 +3,8 @@
 Runs hourly in the "Listing site updates" action. Only these types, and only rows
 whose Status is "Auto-OK" (checked against FlexMLS by the agent's Claude) or "Approved" (Jamie):
   price        new list price, e.g. 249900 or $249,900
-  status       active | pending | sold | back-on-market
+  status       active | pending | pending-backup | sold | back-on-market
+               (pending-backup = pending in the MLS, badge says it's still taking backup offers)
   open_house   short text, e.g. "Sat 11/29 · 1–3 PM", or "clear"
   video        a YouTube link, or "clear"
 Everything else (new wording, photos, disclosures) is applied by Claude after Jamie approves.
@@ -16,6 +17,7 @@ SHEET_CSV = os.environ.get("SHEET_CSV", "")
 LOG = "_tools/site-updates-log.json"
 SAFE = {"price", "status", "open_house", "video"}
 BROKER = "jamie leaders"
+BACKUP = "Pending · Accepting Backup Offers"
 
 def now(): return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -39,7 +41,7 @@ def rid(r):
 
 def banner_html(x):
     tags = []
-    if x.get("status") == "pending": tags.append("Under Contract")
+    if x.get("status") == "pending": tags.append((x.get("home") or {}).get("status_pill") or "Under Contract")
     elif x.get("status") == "sold": tags.append("Sold")
     elif x.get("back_on_market"): tags.append("Back on the Market")
     if x.get("open_house") and x.get("status") not in ("pending", "sold"): tags.append("Open House · " + x["open_house"])
@@ -101,10 +103,12 @@ def apply(r, L):
         x["price"] = f"${n:,}"
     elif typ == "status":
         v = val.lower().replace(" ", "-")
-        if v not in ("active", "pending", "sold", "back-on-market"): return "rejected", "status must be active, pending, sold or back-on-market"
-        x["status"] = "active" if v == "back-on-market" else v
+        if v not in ("active", "pending", "pending-backup", "sold", "back-on-market"): return "rejected", "status must be active, pending, pending-backup, sold or back-on-market"
+        x["status"] = {"back-on-market": "active", "pending-backup": "pending"}.get(v, v)
+        if x.get("home"): x["home"].pop("status_pill", None)  # any new status clears the old custom badge
+        if v == "pending-backup": x.setdefault("home", {})["status_pill"] = BACKUP
         x["back_on_market"] = v == "back-on-market"
-        if v in ("pending", "sold"): x.pop("open_house", None)
+        if v in ("pending", "pending-backup", "sold"): x.pop("open_house", None)
     elif typ == "open_house":
         if val.lower() == "clear": x.pop("open_house", None)
         else:

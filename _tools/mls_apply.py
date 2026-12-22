@@ -6,7 +6,7 @@ Used by Rebound Seller Watch (JLR Listing Site Sync step) after it reads the nig
   python3 _tools/mls_apply.py SLUG TYPE VALUE [SLUG TYPE VALUE ...]
   e.g. python3 _tools/mls_apply.py 103-washington status pending 983-oak price 349000
 
-TYPE is price or status (active | pending | sold | back-on-market). Same checks as the
+TYPE is price or status (active | pending | pending-backup | sold | back-on-market). Same checks as the
 agents' sheet updates (price jumps over -40% / +25% are refused). Prints one line per change.
 Commit listings.json, */index.html and push; the website redeploys on its own.
 """

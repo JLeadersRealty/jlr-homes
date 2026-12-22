@@ -19,7 +19,7 @@
   },
   {
     "slug": "10702-woodland",
-    "status": "active",
+    "status": "pending",
     "address": "10702 Woodland Trl",
     "city": "Council Bluffs, IA",
     "price": "$649,900",
@@ -32,8 +32,10 @@
     "added": "2026-12-11",
     "home": {
       "alt": "10702 Woodland Trl, a brick ranch on 5.11 wooded acres in Council Bluffs, Iowa",
-      "specs": "4 beds · 3.5 baths · 3,364 sq ft · 5.11 acres"
-    }
+      "specs": "4 beds · 3.5 baths · 3,364 sq ft · 5.11 acres",
+      "status_pill": "Pending · Accepting Backup Offers"
+    },
+    "back_on_market": false
   },
   {
     "slug": "983-oak",
