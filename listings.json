@@ -1,5 +1,23 @@
 [
   {
+    "slug": "24-lamar",
+    "status": "active",
+    "address": "24 Lamar Dr",
+    "city": "Treynor, IA",
+    "price": "$175,000",
+    "beds": 2,
+    "baths": "1",
+    "sqft": "912",
+    "tagline": "The lot next door comes with it.",
+    "photo": "https://homes.jleadersrealty.org/24-lamar/photos/02.jpg",
+    "agent": "Allison Andersen",
+    "added": "2026-12-30",
+    "home": {
+      "alt": "Front of 24 Lamar Dr, a one-level white home with a ramp to the front door in Treynor, Iowa",
+      "specs": "2 beds · 1 bath · 912 sq ft · .41 acres (two lots)"
+    }
+  },
+  {
     "slug": "1316-avenue-b",
     "status": "active",
     "address": "1316 Avenue B",
