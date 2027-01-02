@@ -1,7 +1,7 @@
 [
   {
     "slug": "24-lamar",
-    "status": "active",
+    "status": "pending",
     "address": "24 Lamar Dr",
     "city": "Treynor, IA",
     "price": "$175,000",
@@ -15,7 +15,8 @@
     "home": {
       "alt": "Front of 24 Lamar Dr, a one-level white home with a ramp to the front door in Treynor, Iowa",
       "specs": "2 beds · 1 bath · 912 sq ft · .41 acres (two lots)"
-    }
+    },
+    "back_on_market": false
   },
   {
     "slug": "1316-avenue-b",
@@ -60,7 +61,7 @@
     "status": "active",
     "address": "983 Oak Rd",
     "city": "Harlan, IA",
-    "price": "$359,000",
+    "price": "$349,000",
     "beds": 3,
     "baths": "1.75",
     "sqft": "2,060",
